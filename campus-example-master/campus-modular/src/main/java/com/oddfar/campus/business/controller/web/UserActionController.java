@@ -1,9 +1,13 @@
 package com.oddfar.campus.business.controller.web;
 
+import com.oddfar.campus.business.domain.vo.UserVo;
 import com.oddfar.campus.business.service.CampusFileService;
 import com.oddfar.campus.business.service.ContentLoveService;
 import com.oddfar.campus.business.service.ContentService;
+import com.oddfar.campus.business.service.UserService;
+import com.oddfar.campus.common.annotation.Anonymous;
 import com.oddfar.campus.common.annotation.ApiResource;
+import com.oddfar.campus.common.domain.PageResult;
 import com.oddfar.campus.common.domain.R;
 import com.oddfar.campus.common.enums.ResBizTypeEnum;
 import com.oddfar.campus.common.utils.SecurityUtils;
@@ -28,12 +32,13 @@ public class UserActionController {
     private ContentLoveService contentLoveService;
     @Autowired
     private CampusFileService campusFileService;
+    @Autowired
+    private UserService userService;
 
 
     /**
      * 点赞
      */
-    @PreAuthorize("@ss.resourceAuth()")
     @GetMapping(value = "/zan/{contentId}", name = "点赞")
     public R zanContent(@PathVariable Long contentId) {
         Long userId = SecurityUtils.getUserId();
@@ -65,6 +70,5 @@ public class UserActionController {
         }
         return R.error("上传异常");
     }
-
 
 }

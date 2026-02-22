@@ -1,0 +1,472 @@
+# 插眼功能 - 后端API同步指南
+
+> 本文档记录前端实现过程中所有涉及后端API的更改和参数调整。
+> 请与后端团队同步这些信息，确保前后端接口一致。
+
+## 📋 API概览
+
+### 基础URL
+```
+/campus/eye
+```
+
+---
+
+## 1️⃣ 插眼API - insertEye
+
+### 功能
+保存用户的插眼记录（仅保存纯文本备注，不含emoji）
+
+### 请求方式
+```
+POST /campus/eye/insert
+```
+
+### 请求参数
+
+| 参数名 | 类型 | 必需 | 说明 | 示例 |
+|--------|------|------|------|------|
+| `targetType` | Number | ✅ | 目标类型：1=帖子，2=评论 | 1 |
+| `targetId` | Number | ✅ | 目标ID（帖子ID或评论ID） | 12345 |
+| `remark` | String | ✅ | 插眼备注（纯文本，不含emoji） | "这是一条有趣的评论" |
+
+### 请求示例
+```javascript
+POST /campus/eye/insert
+{
+  "targetType": 1,
+  "targetId": 12345,
+  "remark": "这是一条有趣的评论"
+}
+```
+
+### 响应示例
+```javascript
+{
+  "code": 200,
+  "message": "插眼成功",
+  "data": {
+    "eyeId": 1001,
+    "userId": 123,
+    "targetType": 1,
+    "targetId": 12345,
+    "remark": "这是一条有趣的评论",
+    "createTime": "2024-02-10 10:30:00"
+  }
+}
+```
+
+### 特殊说明
+- ⚠️ **重要**：`remark` 参数应该是纯文本，**不包含任何emoji字符**
+- 如果同一用户对同一内容多次插眼，应该**更新备注**而不是创建新记录
+- 建议后端在保存前验证 `remark` 不含emoji
+
+---
+
+## 2️⃣ 取消插眼API - cancelEye
+
+### 功能
+取消用户的插眼记录
+
+### 请求方式
+```
+DELETE /campus/eye/cancel
+```
+
+### 请求参数
+
+| 参数名 | 类型 | 必需 | 说明 | 示例 |
+|--------|------|------|------|------|
+| `targetType` | Number | ✅ | 目标类型：1=帖子，2=评论 | 1 |
+| `targetId` | Number | ✅ | 目标ID（帖子ID或评论ID） | 12345 |
+
+### 请求示例
+```javascript
+DELETE /campus/eye/cancel?targetType=1&targetId=12345
+```
+
+### 响应示例
+```javascript
+{
+  "code": 200,
+  "message": "取消插眼成功"
+}
+```
+
+---
+
+## 3️⃣ 查询插眼状态API - checkEyeStatus
+
+### 功能
+查询当前用户是否已对某内容进行插眼
+
+### 请求方式
+```
+GET /campus/eye/status
+```
+
+### 请求参数
+
+| 参数名 | 类型 | 必需 | 说明 | 示例 |
+|--------|------|------|------|------|
+| `targetType` | Number | ✅ | 目标类型：1=帖子，2=评论 | 1 |
+| `targetId` | Number | ✅ | 目标ID（帖子ID或评论ID） | 12345 |
+
+### 请求示例
+```javascript
+GET /campus/eye/status?targetType=1&targetId=12345
+```
+
+### 响应示例
+```javascript
+{
+  "code": 200,
+  "message": "查询成功",
+  "data": {
+    "hasEye": true,
+    "remark": "这是一条有趣的评论"
+  }
+}
+```
+
+---
+
+## 4️⃣ 获取插眼列表API - getEyeList
+
+### 功能
+获取当前用户的所有插眼记录
+
+### 请求方式
+```
+GET /campus/eye/list
+```
+
+### 请求参数
+
+| 参数名 | 类型 | 必需 | 说明 | 示例 |
+|--------|------|------|------|------|
+| `pageNum` | Number | ❌ | 页码（默认1） | 1 |
+| `pageSize` | Number | ❌ | 每页数量（默认10） | 10 |
+
+### 请求示例
+```javascript
+GET /campus/eye/list?pageNum=1&pageSize=10
+```
+
+### 响应示例
+```javascript
+{
+  "code": 200,
+  "message": "查询成功",
+  "data": {
+    "rows": [
+      {
+        "eyeId": 1001,
+        "userId": 123,
+        "targetType": 1,
+        "targetId": 12345,
+        "targetContent": "这是帖子的内容摘要...",
+        "remark": "这是一条有趣的评论",
+        "createTime": "2024-02-10 10:30:00"
+      },
+      {
+        "eyeId": 1002,
+        "userId": 123,
+        "targetType": 2,
+        "targetId": 67890,
+        "targetContent": "这是评论的内容摘要...",
+        "remark": "很有见地",
+        "createTime": "2024-02-09 15:20:00"
+      }
+    ],
+    "total": 25,
+    "pageNum": 1,
+    "pageSize": 10
+  }
+}
+```
+
+### 响应字段说明
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `eyeId` | Number | 插眼记录ID |
+| `userId` | Number | 用户ID |
+| `targetType` | Number | 目标类型：1=帖子，2=评论 |
+| `targetId` | Number | 目标ID |
+| `targetContent` | String | 目标内容（用于列表显示） |
+| `remark` | String | 插眼备注（纯文本，不含emoji） |
+| `createTime` | String | 创建时间 |
+
+---
+
+## 🔄 前端处理流程
+
+### 保存插眼时
+```
+用户输入：👁️ 这是备注
+    ↓
+前端提取纯文本：这是备注
+    ↓
+调用 insertEye(targetType, targetId, "这是备注")
+    ↓
+后端存储纯文本
+```
+
+### 显示插眼时
+```
+后端返回：{remark: "这是备注"}
+    ↓
+前端添加emoji：👁️ 这是备注
+    ↓
+在评论区显示
+```
+
+---
+
+## ⚠️ 重要注意事项
+
+### 1. Emoji处理
+- ✅ **前端负责**：移除emoji（保存时）、添加emoji（显示时）
+- ❌ **后端不处理**：后端只存储和返回纯文本备注
+- 验证：后端应验证 `remark` 参数不含emoji字符
+
+### 2. 数据一致性
+- 同一用户对同一内容的多次插眼应该**更新**而不是**创建新记录**
+- 删除评论时，应同步删除相关的插眼记录
+
+### 3. 权限控制
+- 用户只能查看和管理自己的插眼记录
+- 建议在后端验证用户身份
+
+### 4. 性能考虑
+- `getEyeList` 建议支持分页
+- 考虑为 `targetType` 和 `targetId` 建立索引
+
+---
+
+## 📝 变更历史
+
+| 日期 | 版本 | 变更内容 |
+|------|------|---------|
+| 2024-02-10 | v1.0 | 初始版本 - 定义4个API接口 |
+
+---
+
+## 🔗 相关文档
+
+- 前端规格文档：`.kiro/specs/eye-feature-enhancement/design.md`
+- 前端需求文档：`.kiro/specs/eye-feature-enhancement/requirements.md`
+- 前端任务列表：`.kiro/specs/eye-feature-enhancement/tasks.md`
+
+# 插眼功能 - 设计简化更新总结
+
+> 本文档记录了TASK 4中对插眼功能设计的简化更新
+
+## 📋 更新内容
+
+### 1. 移除updateTime字段 ✅
+
+**原因：** 后端数据库中不存储updateTime字段，只需要createTime
+
+**修改的文件：**
+
+| 文件 | 修改内容 |
+|------|---------|
+| `API_SYNC_GUIDE.md` | 移除所有API响应示例中的updateTime字段 |
+| `BACKEND_CHECKLIST.md` | 更新数据库表设计，移除updateTime字段 |
+| `IMPLEMENTATION_SUMMARY.md` | 更新返回字段列表，移除updateTime |
+| `design.md` | 更新Eye数据模型，移除updateTime属性 |
+
+**具体变更：**
+
+#### 数据库表设计（BACKEND_CHECKLIST.md）
+```sql
+-- 修改前
+CREATE TABLE eye (
+  ...
+  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  ...
+);
+
+-- 修改后
+CREATE TABLE eye (
+  ...
+  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  ...
+);
+```
+
+#### API响应示例（API_SYNC_GUIDE.md & BACKEND_CHECKLIST.md）
+```javascript
+// 修改前
+{
+  "eyeId": 1001,
+  "remark": "这是备注",
+  "createTime": "2024-02-10 10:30:00",
+  "updateTime": "2024-02-10 10:30:00"  // ❌ 已移除
+}
+
+// 修改后
+{
+  "eyeId": 1001,
+  "remark": "这是备注",
+  "createTime": "2024-02-10 10:30:00"
+}
+```
+
+#### Eye数据模型（design.md）
+```javascript
+// 修改前
+{
+  remark: String,
+  createTime: Date,
+  updateTime: Date  // ❌ 已移除
+}
+
+// 修改后
+{
+  remark: String,
+  createTime: Date
+}
+```
+
+---
+
+### 2. 重复插眼检查实现 ✅
+
+**功能：** 在提交评论前检查是否已插眼过，如果已插眼则显示提示并阻止提交
+
+**实现位置：** `nuxt_campus_example-master/components/Comment.vue`
+
+#### 主评论插眼检查（addComment方法）
+```javascript
+// 检查是否已经插眼过
+try {
+  const eyeStatus = await eyeApi.checkEyeStatus(1, this.contentObj.contentId);
+  if (eyeStatus && eyeStatus.data && eyeStatus.data.hasEye) {
+    this.$message.warning('您已经插眼过了');
+    // 重置插眼状态
+    mainInput.resetEyeState();
+    return;  // 阻止提交
+  }
+} catch (error) {
+  console.error('检查插眼状态失败:', error);
+  // 继续提交，不中断流程
+}
+```
+
+#### 子评论插眼检查（addCommentChild方法）
+```javascript
+// 检查是否已经插眼过
+try {
+  const eyeStatus = await eyeApi.checkEyeStatus(2, this.dialogCommentId);
+  if (eyeStatus && eyeStatus.data && eyeStatus.data.hasEye) {
+    this.$message.warning('您已经插眼过了');
+    // 重置插眼状态
+    dialogInput.resetEyeState();
+    return;  // 阻止提交
+  }
+} catch (error) {
+  console.error('检查插眼状态失败:', error);
+  // 继续提交，不中断流程
+}
+```
+
+**参数说明：**
+- `targetType: 1` - 表示帖子（主评论的插眼目标）
+- `targetType: 2` - 表示评论（子评论的插眼目标）
+- `targetId` - 帖子ID或评论ID
+
+---
+
+## 🔄 完整的插眼流程
+
+### 保存流程
+```
+用户输入：👁️ 这是备注
+    ↓
+检查是否已插眼 → checkEyeStatus(targetType, targetId)
+    ↓
+如果已插眼 → 显示"您已经插眼过了" → 阻止提交
+    ↓
+如果未插眼 → 继续提交
+    ↓
+提取纯文本备注：这是备注（不含emoji）
+    ↓
+保存评论 + 保存插眼数据
+    ↓
+后端存储：{remark: "这是备注", createTime: "..."}
+```
+
+### 显示流程
+```
+后端返回：{remark: "这是备注"}
+    ↓
+前端添加emoji前缀
+    ↓
+显示：👁️ 这是备注
+```
+
+---
+
+## ✅ 验证清单
+
+### 代码实现
+- ✅ Comment.vue中addComment方法添加了checkEyeStatus检查
+- ✅ Comment.vue中addCommentChild方法添加了checkEyeStatus检查
+- ✅ targetType参数正确（1=帖子，2=评论）
+- ✅ 重复插眼时显示提示并阻止提交
+- ✅ 插眼状态检查失败时继续提交（容错处理）
+
+### 文档更新
+- ✅ API_SYNC_GUIDE.md - 移除updateTime字段
+- ✅ BACKEND_CHECKLIST.md - 更新数据库设计和API响应
+- ✅ IMPLEMENTATION_SUMMARY.md - 更新返回字段列表
+- ✅ design.md - 更新Eye数据模型
+
+---
+
+## 📝 后端同步要点
+
+### 重要提醒
+
+1. **数据库设计**
+   - ❌ 不需要updateTime字段
+   - ✅ 只需要createTime字段
+   - ✅ 同一用户对同一内容多次插眼应该**更新**而不是创建新记录
+
+2. **API响应**
+   - ❌ 不返回updateTime字段
+   - ✅ 返回字段：eyeId, userId, targetType, targetId, targetContent, remark, createTime
+
+3. **checkEyeStatus接口**
+   - 参数：targetType, targetId
+   - 返回：{hasEye: boolean, remark: string}
+   - 用于前端检查是否已插眼过
+
+4. **Emoji处理**
+   - ✅ 前端负责：移除emoji（保存时）、添加emoji（显示时）
+   - ❌ 后端不处理emoji
+   - ✅ 后端验证remark不含emoji字符
+
+---
+
+## 🔗 相关文档
+
+- **API详细指南**：`API_SYNC_GUIDE.md`
+- **后端实现清单**：`BACKEND_CHECKLIST.md`
+- **实现总结**：`IMPLEMENTATION_SUMMARY.md`
+- **设计文档**：`design.md`
+- **需求文档**：`requirements.md`
+
+---
+
+## 📞 后续支持
+
+如有任何问题或需要调整，请参考上述文档或联系前端团队。
+
+**更新日期：** 2024-02-10
+**更新版本：** v1.1
+

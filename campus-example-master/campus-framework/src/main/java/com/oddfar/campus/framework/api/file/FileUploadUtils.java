@@ -11,6 +11,7 @@ import com.oddfar.campus.framework.api.sysconfig.ConfigExpander;
 import org.apache.commons.io.FilenameUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
@@ -23,6 +24,7 @@ import java.util.Objects;
  *
  * @author ruoyi
  */
+@Component
 public class FileUploadUtils {
     private static final Logger log = LoggerFactory.getLogger(FileUploadUtils.class);
 
@@ -40,6 +42,7 @@ public class FileUploadUtils {
      * 默认上传的地址
      */
     private static String defaultBaseDir = ConfigExpander.getFileProfile();
+    
 
     public static void setDefaultBaseDir(String defaultBaseDir) {
         FileUploadUtils.defaultBaseDir = defaultBaseDir;
@@ -184,6 +187,7 @@ public class FileUploadUtils {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -196,8 +200,9 @@ public class FileUploadUtils {
     public static final String getExtension(MultipartFile file) {
         String extension = FilenameUtils.getExtension(file.getOriginalFilename());
         if (StringUtils.isEmpty(extension)) {
-            extension = MimeTypeUtils.getExtension(Objects.requireNonNull(file.getContentType()));
+            extension = MimeTypeUtils.getExtension(file.getContentType());
         }
         return extension;
     }
+    
 }

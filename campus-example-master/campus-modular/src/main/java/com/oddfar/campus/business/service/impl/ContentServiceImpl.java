@@ -23,6 +23,7 @@ import com.oddfar.campus.common.core.page.PageUtils;
 import com.oddfar.campus.common.domain.PageResult;
 import com.oddfar.campus.common.exception.ServiceException;
 import com.oddfar.campus.common.utils.SecurityUtils;
+import com.oddfar.campus.common.utils.KeywordUtils;
 import com.oddfar.campus.common.utils.StringUtils;
 import com.oddfar.campus.framework.api.sysconfig.ConfigExpander;
 import org.springframework.stereotype.Service;
@@ -204,18 +205,39 @@ public class ContentServiceImpl extends ServiceImpl<ContentMapper, ContentEntity
         }
     }
 
+    @Override
     public PageResult<ContentVo> searchContent(String keyword){
+        if (StringUtils.isEmpty(keyword)) {
+            throw new ServiceException("搜索关键词不能为空");
+        }
+
+        // 使用关键词处理工具进行分词处理
+        List<String> processedKeywords = KeywordUtils.processKeywords(keyword);
+
+        // 如果处理后的关键词为空，回退到原始关键词
+        if (processedKeywords.isEmpty()) {
+            processedKeywords.add(keyword);
+        }
+
+        return searchContent(processedKeywords);
+    }
+
+    @Override
+    public PageResult<ContentVo> searchContent(List<String> keywords) {
+        if (keywords == null || keywords.isEmpty()) {
+            throw new ServiceException("搜索关键词不能为空");
+        }
+
         //构建查询条件实体
         ContentEntity contentEntity = new ContentEntity();
         contentEntity.setStatus(1); // 只查询状态正常的内容
-        contentEntity.getParams().put("keyword", keyword); // 传递搜索关键词
         contentEntity.getParams().put("orderBy", "matchScore"); // 按匹配度排序标识
 
         //分页
         PageUtils.startPage(WEB_PAGE_SIZE);
 
         //调用mapper查询
-        List<ContentVo> contentVos = contentMapper.selectSearchContent(contentEntity);
+        List<ContentVo> contentVos = contentMapper.selectSearchContentByKeywords(keywords,contentEntity);
 
         //设置匿名、文件URL、标签
         setAnonymous(contentVos);
@@ -224,14 +246,32 @@ public class ContentServiceImpl extends ServiceImpl<ContentMapper, ContentEntity
 
         //封装分页结果
         return PageUtils.getPageResult(contentVos);
-
     }
 
     public PageResult<ContentVo> searchByUser(String keyword){
+        if (StringUtils.isEmpty(keyword)) {
+            throw new ServiceException("搜索关键词不能为空");
+        }
+
+        // 使用关键词处理工具进行分词处理
+        List<String> processedKeywords = KeywordUtils.processKeywords(keyword);
+
+        // 如果处理后的关键词为空，回退到原始关键词
+        if (processedKeywords.isEmpty()) {
+            processedKeywords.add(keyword);
+        }
+
+        return searchByUser(processedKeywords);
+    }
+
+    public PageResult<ContentVo> searchByUser(List<String> keywords) {
+        if (keywords == null || keywords.isEmpty()) {
+            throw new ServiceException("搜索关键词不能为空");
+        }
+
         //构建查询条件实体
         ContentEntity contentEntity = new ContentEntity();
         contentEntity.setStatus(1); // 只查询状态正常的内容
-        contentEntity.getParams().put("keyword", keyword); // 传递用户搜索关键词
         contentEntity.getParams().put("orderBy", "newest"); // 默认按最新排序
 
         //分页

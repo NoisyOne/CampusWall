@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.oddfar.campus.business.mapper.EyeRemindMapper">
+
+    <!-- 根据目标类型和目标ID查询所有插眼用户ID -->
+    <select id="selectEyeUserIdsByTarget" resultType="java.lang.Long">
+        SELECT DISTINCT user_id 
+        FROM campus_eye 
+        WHERE target_type = #{targetType} 
+          AND target_id = #{targetId}
+          AND is_cancel = 0
+          AND is_notify = 1
+    </select>
+    
+    <!-- 插入插眼提醒记录 -->
+    <insert id="insertEyeRemind" parameterType="com.oddfar.campus.business.domain.entity.EyeRemindEntity">
+        INSERT INTO campus_eye_remind (
+            sender_id,
+            sender_name,
+            sender_avatar,
+            receiver_id,
+            target_type,
+            target_id,
+            content,
+            link_url,
+            is_read,
+            status,
+            create_time,
+            update_time
+        ) VALUES (
+            #{senderId},
+            #{senderName},
+            #{senderAvatar},
+            #{receiverId},
+            #{targetType},
+            #{targetId},
+            #{content},
+            #{linkUrl},
+            #{isRead},
+            #{status},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
+    
+    <!-- 查询用户未读插眼提醒数量 -->
+    <select id="selectUnreadCount" resultType="java.lang.Long">
+        SELECT COUNT(*) 
+        FROM campus_eye_remind 
+        WHERE receiver_id = #{receiverId} 
+          AND is_read = 0 
+          AND status = 0
+    </select>
+    
+    <!-- 查询用户的插眼提醒列表 -->
+    <select id="selectEyeRemindList" resultType="com.oddfar.campus.business.domain.vo.EyeRemindVO">
+        SELECT 
+            er.remind_id as remindId,
+            er.sender_id as senderId,
+            er.sender_name as senderName,
+            er.sender_avatar as senderAvatar,
+            er.receiver_id as receiverId,
+            er.target_type as targetType,
+            er.target_id as targetId,
+            er.content,
+            er.link_url as linkUrl,
+            er.is_read as isRead,
+            er.create_time as createTime,
+            CASE 
+                WHEN er.target_type = 1 THEN '帖子提醒'
+                WHEN er.target_type = 2 THEN '评论提醒'
+                ELSE '提醒'
+            END as targetTitle
+        FROM campus_eye_remind er
+        WHERE er.receiver_id = #{receiverId}
+          AND er.status = 0
+        ORDER BY er.create_time DESC
+    </select>
+
+</mapper>

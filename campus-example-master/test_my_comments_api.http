@@ -1,0 +1,16 @@
+### 测试我的评论列表API
+
+# 首先获取认证token（需要替换为实际的有效token）
+@token = your_actual_token_here
+
+### 1. 测试获取我的评论列表 - 第一页
+GET http://localhost:8160/campus/myComments?pageNum=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### 2. 测试获取我的评论列表 - 自定义分页
+GET http://localhost:8160/campus/myComments?pageNum=2&pageSize=5
+Authorization: Bearer {{token}}
+
+### 3. 测试获取我的评论列表 - 默认参数
+GET http://localhost:8160/campus/myComments
+Authorization: Bearer {{token}}

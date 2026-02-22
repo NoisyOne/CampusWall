@@ -4,8 +4,10 @@ import com.oddfar.campus.business.domain.entity.ContentEntity;
 import com.oddfar.campus.business.domain.vo.ContentQueryVo;
 import com.oddfar.campus.business.domain.vo.ContentVo;
 import com.oddfar.campus.business.domain.vo.SendContentVo;
+import com.oddfar.campus.business.domain.vo.UserVo;
 import com.oddfar.campus.business.service.ContentLoveService;
 import com.oddfar.campus.business.service.ContentService;
+import com.oddfar.campus.business.service.UserService;
 import com.oddfar.campus.common.annotation.Anonymous;
 import com.oddfar.campus.common.annotation.ApiResource;
 import com.oddfar.campus.common.core.page.PageUtils;
@@ -13,6 +15,7 @@ import com.oddfar.campus.common.core.text.Convert;
 import com.oddfar.campus.common.domain.PageResult;
 import com.oddfar.campus.common.domain.R;
 import com.oddfar.campus.common.enums.ResBizTypeEnum;
+import com.oddfar.campus.common.utils.KeywordUtils;
 import com.oddfar.campus.common.utils.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -135,13 +138,12 @@ public class ContentInfoController {
     /**
      * 查询自己的信息墙列表
      */
-//    @PreAuthorize("@ss.resourceAuth()")
-//    @GetMapping(value = "/getOwnContent", name = "查询自己的信息墙列表")
-//    public R getOwnContent() {
-//        PageResult<ContentVo> contentList = contentService.getOwnContent();
-//
-//        return R.ok().put(contentList);
-//    }
+    @GetMapping(value = "/getOwnContent", name = "查询自己的信息墙列表")
+    public R getOwnContent() {
+        PageResult<ContentVo> contentList = contentService.getOwnContent();
+
+        return R.ok().put(contentList);
+    }
 
     /**
      * 发布信息墙
@@ -185,9 +187,30 @@ public class ContentInfoController {
         return r;
     }
 
+    /**
+     * 搜索信息墙内容（支持分词搜索）
+     *
+     * @param keyword 搜索关键词
+     * @return 搜索结果
+     */
+    @Anonymous
+    @GetMapping(value = "/searchContent", name = "搜索信息墙内容")
+    public R searchContentWithSegment(@RequestParam String keyword) {
+        // 使用关键词处理工具进行分词处理
+        List<String> processedKeywords = KeywordUtils.processKeywords(keyword);
+
+        // 如果处理后的关键词为空，回退到原始关键词
+        if (processedKeywords.isEmpty()) {
+            processedKeywords.add(keyword);
+        }
+
+        PageResult<ContentVo> pageResult = contentService.searchContent(processedKeywords);
+        return Objects.requireNonNull(R.ok().put("rows", pageResult.getRows())).put("total", pageResult.getTotal());
+    }
+
     /*根据关键词搜索信息墙内容*/
     @Anonymous
-    @GetMapping(value = "/searchContent", name = "根据关键词搜索信息墙内容")
+    @GetMapping(value = "/search", name = "根据关键词搜索信息墙内容")
     public R searchContent(String keyword) {
         PageResult<ContentVo> page = contentService.searchContent(keyword);
         R r = Objects.requireNonNull(R.ok().put("rows", page.getRows())).put("total", page.getTotal());
@@ -230,4 +253,5 @@ public class ContentInfoController {
 
         return r;
     }
+
 }

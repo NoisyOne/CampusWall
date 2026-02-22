@@ -36,6 +36,8 @@
         <poi.version>4.1.2</poi.version>
         <pagehelper.boot.version>1.4.3</pagehelper.boot.version>
         <sunmail.version>1.6.2</sunmail.version>
+        <aliyun.oss.version>3.16.1</aliyun.oss.version>
+        <redis.version>2.5.14</redis.version>
     </properties>
 
     <!-- 依赖声明 -->
@@ -139,11 +141,20 @@
                 <artifactId>javax.mail</artifactId>
                 <version>${sunmail.version}</version>
             </dependency>
-            <!--            &lt;!&ndash; Mysql驱动包 &ndash;&gt;-->
-            <!--            <dependency>-->
-            <!--                <groupId>mysql</groupId>-->
-            <!--                <artifactId>mysql-connector-java</artifactId>-->
-            <!--            </dependency>-->
+
+            <!-- 阿里云OSS SDK -->
+            <dependency>
+                <groupId>com.aliyun.oss</groupId>
+                <artifactId>aliyun-sdk-oss</artifactId>
+                <version>${aliyun.oss.version}</version>
+            </dependency>
+
+            <!-- Redis -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-data-redis</artifactId>
+                <version>${redis.version}</version>
+            </dependency>
 
             <!-- 通用工具-->
             <dependency>

@@ -63,11 +63,6 @@ public class ContentEntity extends BaseEntity {
     private Integer fileCount;
 
     /**
-     * 评论数量
-     */
-    private Long commentCount;
-
-    /**
      * 点赞数量
      */
     private Long loveCount;

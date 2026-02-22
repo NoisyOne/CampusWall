@@ -14,6 +14,8 @@ import com.oddfar.campus.common.exception.file.FileSizeLimitExceededException;
 import com.oddfar.campus.common.utils.SecurityUtils;
 import com.oddfar.campus.framework.api.file.FileUploadUtils;
 import com.oddfar.campus.framework.api.file.MimeTypeUtils;
+import com.oddfar.campus.framework.api.file.OssFileUploadUtils;
+import com.oddfar.campus.framework.service.AliyunOssService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -41,17 +43,25 @@ public class CampusFileServiceImpl extends ServiceImpl<CampusFileMapper, CampusF
     private static final int FILE_MAX_COUNT_DAY = 50;
 
     /**
-     * 图片最大为5M
+     * 图片最大为10M
      */
-    private static final int IMAGE_MAX_SIZE = 5 * 1024 * 1024;
+    private static final int IMAGE_MAX_SIZE = 10 * 1024 * 1024;
 
     /**
-     * 视频最大为20M
+     * 视频最大为500M
      */
-    private static final int VIDEO_MAX_SIZE = 20 * 1024 * 1024;
+    private static final int VIDEO_MAX_SIZE = 500 * 1024 * 1024;
+
+    /**
+     * 分片上传阈值 5MB
+     */
+    private static final int MULTIPART_THRESHOLD = 5 * 1024 * 1024;
 
     @Autowired
     private CampusFileMapper campusFileMapper;
+
+    @Autowired
+    private AliyunOssService aliyunOssService;
 
     @Override
     public List<CampusFileVo> getContentFile(List<Long> contentId) {
@@ -80,6 +90,36 @@ public class CampusFileServiceImpl extends ServiceImpl<CampusFileMapper, CampusF
         return campusFileMapper.getContentFile(contentId);
     }
 
+    //oss上传 图片
+    /*@Override
+    public CampusFileEntity fileUploadImage(MultipartFile file) {
+        assertAllowed();
+        if (file.getSize() > IMAGE_MAX_SIZE) {
+            throw new FileSizeLimitExceededException(IMAGE_MAX_SIZE / 1024 / 1024);
+        }
+        try {
+            String url;
+            // 判断文件大小是否超过阈值，超过则使用分片上传
+            if (file.getSize() > MULTIPART_THRESHOLD) {
+                // 分片上传初始化
+                OssFileUploadUtils.InitResult initResult = aliyunOssService.initPostPictureMultipartUpload(file.getOriginalFilename(), SecurityUtils.getUserId());
+                // 上传分片
+                aliyunOssService.uploadPart(initResult.getUploadId(), initResult.getObjectName(), 1, file.getBytes());
+                // 完成分片上传
+                url = aliyunOssService.completeMultipartUpload(initResult.getUploadId(), initResult.getObjectName(), 1);
+            } else {
+                // 普通上传
+                url = aliyunOssService.uploadPostPicture(file, SecurityUtils.getUserId());
+            }
+            return saveDB(url);
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new ServiceException(e.getMessage());
+        }
+
+    }*/
+
+    //本地上传图片
     @Override
     public CampusFileEntity fileUploadImage(MultipartFile file) {
         assertAllowed();
@@ -96,6 +136,36 @@ public class CampusFileServiceImpl extends ServiceImpl<CampusFileMapper, CampusF
 
     }
 
+    //oss上传视频
+    /*@Override
+    public CampusFileEntity fileUploadVideo(MultipartFile file) {
+        assertAllowed();
+        if (file.getSize() > VIDEO_MAX_SIZE) {
+            throw new FileSizeLimitExceededException(VIDEO_MAX_SIZE / 1024 / 1024);
+        }
+        try {
+            String url;
+            // 判断文件大小是否超过阈值，超过则使用分片上传
+            if (file.getSize() > MULTIPART_THRESHOLD) {
+                // 分片上传初始化
+                OssFileUploadUtils.InitResult initResult = aliyunOssService.initPostVideoMultipartUpload(file.getOriginalFilename(), SecurityUtils.getUserId());
+                // 上传分片
+                aliyunOssService.uploadPart(initResult.getUploadId(), initResult.getObjectName(), 1, file.getBytes());
+                // 完成分片上传
+                url = aliyunOssService.completeMultipartUpload(initResult.getUploadId(), initResult.getObjectName(), 1);
+            } else {
+                // 普通上传
+                url = aliyunOssService.uploadPostVideo(file, SecurityUtils.getUserId());
+            }
+            return saveDB(url);
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new ServiceException(e.getMessage());
+        }
+
+    }*/
+
+    //本地上传视频
     @Override
     public CampusFileEntity fileUploadVideo(MultipartFile file) {
         assertAllowed();
@@ -165,17 +235,13 @@ public class CampusFileServiceImpl extends ServiceImpl<CampusFileMapper, CampusF
     /**
      * 保存文件信息到数据库
      */
-    private CampusFileEntity saveDB(String path) {
+    private CampusFileEntity saveDB(String url) {
         CampusFileEntity campusFileEntity = new CampusFileEntity();
         campusFileEntity.setFileId(IdWorker.getId());
         campusFileEntity.setUserId(SecurityUtils.getUserId());
-        campusFileEntity.setUrl(path);
+        campusFileEntity.setUrl(url);
         campusFileEntity.setCreateTime(new Date());
         campusFileMapper.insert(campusFileEntity);
         return campusFileEntity;
     }
 }
-
-
-
-

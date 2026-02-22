@@ -53,6 +53,16 @@ public class SysUserEntity extends BaseEntity  {
     @Size(min = 0, max = 11, message = "手机号码长度不能超过11个字符")
     private String phonenumber;
 
+    // 在现有的 SysUserEntity 类中添加以下字段
+@TableField("online_status")
+private Integer onlineStatus;
+
+@TableField("last_online_time")
+private Date lastOnlineTime;
+
+@TableField("last_offline_time")
+private Date lastOfflineTime;
+
     /** 用户性别 */
     private String sex;
 

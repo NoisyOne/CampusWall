@@ -3,6 +3,7 @@ package com.oddfar.campus.business.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.oddfar.campus.business.domain.entity.CommentEntity;
 import com.oddfar.campus.business.domain.vo.CommentVo;
+import com.oddfar.campus.business.domain.vo.MyCommentListVo;
 import com.oddfar.campus.common.domain.PageResult;
 
 import java.util.List;
@@ -88,5 +89,14 @@ public interface CommentService extends IService<CommentEntity> {
      * @return 结果
      */
     int delOwnComment(Long commentId);
+
+    /**
+     * 获取我的评论列表（分页）
+     * @param userId 用户ID
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 我的评论列表
+     */
+    PageResult<MyCommentListVo> getMyCommentList(Long userId, Integer pageNum, Integer pageSize);
 
 }

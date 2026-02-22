@@ -32,7 +32,9 @@ public interface CommentMapper extends BaseMapperX<CommentEntity> {
      * @return
      */
     default Long getCommentCount(Long contentId){
-        return selectCount(new QueryWrapper<CommentEntity>().eq("content_id", contentId));
+        return selectCount(new QueryWrapper<CommentEntity>()
+            .eq("content_id", contentId)
+            .eq("del_flag", 0)); // 只统计未删除
     }
 
     /**
@@ -89,6 +91,31 @@ public interface CommentMapper extends BaseMapperX<CommentEntity> {
      * @return
      */
     CommentVo selectCommentVo(@Param("commentId") Long commentId);
+
+    /**
+     * 根据一级评论id删除一级评论下的所有子评论
+     * @param commentId
+     * */
+    void updateDelFlagByOneLevelId(Long commentId);
+
+    /**
+     * 批量删除评论
+     * @param longs
+     */
+    void batchUpdateDelFlag(@Param("commentIds") List<Long> longs);
+
+    /**
+     * 根据id删除评论
+     * @param commentId
+     * */
+    int updateDelFlagById(Long commentId);
+
+    /**
+     * 根据一级评论id查询所有子评论的id
+     * @param parentId
+     * @return
+     */
+    List<Long> selectChildCommentIds(Long parentId);
 }
 
 

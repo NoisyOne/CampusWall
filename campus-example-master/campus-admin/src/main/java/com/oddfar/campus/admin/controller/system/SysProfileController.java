@@ -12,6 +12,7 @@ import com.oddfar.campus.framework.api.file.MimeTypeUtils;
 import com.oddfar.campus.framework.api.sysconfig.ConfigExpander;
 import com.oddfar.campus.framework.mapper.SysUserMapper;
 import com.oddfar.campus.framework.service.SysUserService;
+import com.oddfar.campus.framework.service.AliyunOssService;
 import com.oddfar.campus.framework.web.service.TokenService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -24,14 +25,19 @@ import static com.oddfar.campus.common.utils.SecurityUtils.getLoginUser;
  */
 @RestController
 @RequestMapping("/system/user/profile")
-@ApiResource(name = "个人信息管理", resBizType = ResBizTypeEnum.SYSTEM)
+@ApiResource(name = "个人信息管理")
 public class SysProfileController {
     @Autowired
     private SysUserService userService;
-    @Autowired
-    private SysUserMapper userMapper;
+
     @Autowired
     private TokenService tokenService;
+
+    @Autowired
+    private SysUserMapper userMapper;
+
+    @Autowired
+    private AliyunOssService aliyunOssService;
 
     /**
      * 个人信息
@@ -40,30 +46,38 @@ public class SysProfileController {
     public R profile() {
         LoginUser loginUser = getLoginUser();
         SysUserEntity user = loginUser.getUser();
+        if (user == null) {
+            // 如果缓存中没有用户信息，从数据库查询
+            user = userMapper.selectById(loginUser.getUserId());
+            if (user != null) {
+                // 更新缓存中的用户信息
+                loginUser.setUser(user);
+            } else {
+                return R.error("用户信息不存在");
+            }
+        }
+
         R ajax = R.ok(user);
-        ajax.put("roleGroup", userService.selectUserRoleGroup(loginUser.getUsername()));
+        ajax.put("roleGroup", userService.selectUserRoleGroup(user.getUserName()));
         return ajax;
     }
 
     /**
-     * 修改用户
+     * 修改个人信息
      */
-    @PutMapping(name = "个人信息管理-修改")
+    @PutMapping
     public R updateProfile(@RequestBody SysUserEntity user) {
-        LoginUser loginUser = getLoginUser();
-        SysUserEntity sysUser = loginUser.getUser();
-        user.setUserName(sysUser.getUserName());
         if (StringUtils.isNotEmpty(user.getPhonenumber())
-                && !(userService.checkPhoneUnique(user))) {
+                && !userService.checkPhoneUnique(user)) {
             return R.error("修改用户'" + user.getUserName() + "'失败，手机号码已存在");
         }
         if (StringUtils.isNotEmpty(user.getEmail())
-                && !(userService.checkEmailUnique(user))) {
+                && !userService.checkEmailUnique(user)) {
             return R.error("修改用户'" + user.getUserName() + "'失败，邮箱账号已存在");
         }
+        LoginUser loginUser = getLoginUser();
+        SysUserEntity sysUser = loginUser.getUser();
         user.setUserId(sysUser.getUserId());
-        user.setPassword(null);
-        user.setAvatar(null);
         if (userService.updateUserProfile(user) > 0) {
             // 更新缓存用户信息
             sysUser.setNickName(user.getNickName());
@@ -79,12 +93,11 @@ public class SysProfileController {
     /**
      * 重置密码
      */
-    @PutMapping(value = "/updatePwd", name = "个人信息管理-重置密码")
+    @PutMapping("/updatePwd")
     public R updatePwd(String oldPassword, String newPassword) {
-        SysUserEntity user = userMapper.selectById(SecurityUtils.getUserId());
-//        LoginUser loginUser = getLoginUser();
-        String userName = user.getUserName();
-        String password = user.getPassword();
+        LoginUser loginUser = getLoginUser();
+        String userName = loginUser.getUsername();
+        String password = loginUser.getPassword();
         if (!SecurityUtils.matchesPassword(oldPassword, password)) {
             return R.error("修改密码失败，旧密码错误");
         }
@@ -107,6 +120,8 @@ public class SysProfileController {
     public R avatar(@RequestParam("avatarfile") MultipartFile file) throws Exception {
         if (!file.isEmpty()) {
             LoginUser loginUser = getLoginUser();
+            // 使用OSS上传头像
+            //String avatar = aliyunOssService.uploadAvatar(file, loginUser.getUserId());
             String avatar = FileUploadUtils.upload(ConfigExpander.getAvatarPath(), file, MimeTypeUtils.IMAGE_EXTENSION);
             if (userService.updateUserAvatar(loginUser.getUsername(), avatar)) {
                 R ajax = R.ok();

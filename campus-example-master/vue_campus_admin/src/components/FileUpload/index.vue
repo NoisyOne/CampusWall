@@ -41,6 +41,7 @@
 
 <script>
 import { getToken } from "@/utils/auth";
+import { initMultipartUpload, uploadPart, completeMultipartUpload } from "@/api/oss";
 
 export default {
   name: "FileUpload",
@@ -78,6 +79,14 @@ export default {
         Authorization: "Bearer " + getToken(),
       },
       fileList: [],
+      // OSS上传相关
+      isOssUpload: false,
+      ossConfig: {
+        uploadId: '',
+        objectName: '',
+        partSize: 5 * 1024 * 1024, // 5MB
+        partCount: 0
+      }
     };
   },
   watch: {
@@ -112,7 +121,7 @@ export default {
   },
   methods: {
     // 上传前校检格式和大小
-    handleBeforeUpload(file) {
+    async handleBeforeUpload(file) {
       // 校检文件类型
       if (this.fileType) {
         let fileExtension = "";
@@ -137,10 +146,76 @@ export default {
           return false;
         }
       }
+      
+      // 如果文件大于5MB，使用分片上传
+      if (file.size > 5 * 1024 * 1024) {
+        await this.handleMultipartUpload(file);
+        return false;
+      }
+      
       this.$modal.loading("正在上传文件，请稍候...");
       this.number++;
       return true;
     },
+    
+    // 处理大文件分片上传
+    async handleMultipartUpload(file) {
+      try {
+        this.$modal.loading("正在分片上传文件，请稍候...");
+        
+        // 1. 初始化分片上传
+        const initResponse = await initMultipartUpload({ fileName: file.name });
+        const { uploadId, objectName, partSize } = initResponse.data;
+        
+        this.ossConfig.uploadId = uploadId;
+        this.ossConfig.objectName = objectName;
+        this.ossConfig.partSize = partSize;
+        
+        // 2. 计算分片数量
+        const fileSize = file.size;
+        const partCount = Math.ceil(fileSize / partSize);
+        this.ossConfig.partCount = partCount;
+        
+        // 3. 逐个上传分片
+        for (let i = 0; i < partCount; i++) {
+          const start = i * partSize;
+          const end = Math.min(start + partSize, fileSize);
+          const chunk = file.slice(start, end);
+          
+          const formData = new FormData();
+          formData.append('uploadId', uploadId);
+          formData.append('objectName', objectName);
+          formData.append('partNumber', i + 1);
+          formData.append('file', chunk, `${file.name}_part_${i + 1}`);
+          
+          await uploadPart(formData);
+        }
+        
+        // 4. 完成分片上传
+        const completeResponse = await completeMultipartUpload({
+          uploadId: uploadId,
+          objectName: objectName,
+          partCount: partCount
+        });
+        
+        // 5. 处理上传成功结果
+        const res = {
+          code: 200,
+          fileName: file.name,
+          data: {
+            url: completeResponse.data.url
+          }
+        };
+        
+        this.handleUploadSuccess(res, { name: file.name });
+        this.$modal.closeLoading();
+      } catch (error) {
+        this.$modal.closeLoading();
+        this.$modal.msgError("文件上传失败，请重试");
+        console.error("分片上传失败:", error);
+      }
+    },
+    
     // 文件个数超出
     handleExceed() {
       this.$modal.msgError(`上传文件数量不能超过 ${this.limit} 个!`);
@@ -153,7 +228,9 @@ export default {
     // 上传成功回调
     handleUploadSuccess(res, file) {
       if (res.code === 200) {
-        this.uploadList.push({ name: res.fileName, url: res.fileName });
+        const url = res.data ? res.data.url : res.url;
+        const fileName = res.fileName || file.name;
+        this.uploadList.push({ name: fileName, url: url });
         this.uploadedSuccessfully();
       } else {
         this.number--;

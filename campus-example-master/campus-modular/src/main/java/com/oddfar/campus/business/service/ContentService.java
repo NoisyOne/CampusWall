@@ -114,10 +114,26 @@ public interface ContentService extends IService<ContentEntity> {
     PageResult<ContentVo> searchContent(String keyword);
 
     /**
+     * 根据多个关键词搜索信息墙内容
+     *
+     * @param keywords 关键词列表
+     * @return
+     */
+    PageResult<ContentVo> searchContent(List<String> keywords);
+
+    /**
      * 根据用户搜索内容
      *
      * @param keyword
      * @return
      */
     PageResult<ContentVo> searchByUser(String keyword);
+
+    /**
+     * 用户分词搜索内容
+     *
+     * @param keywords 用户列表
+     * @return
+     */
+    PageResult<ContentVo> searchByUser(List<String> keywords);
 }

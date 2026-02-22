@@ -202,25 +202,92 @@
         <include refid="selectContent"></include>
         <include refid="selectContentWhere"></include>
 
-        <!-- 关键词匹配条件 -->
+        <!-- 关键词匹配条件（仅保留帖子内容匹配） -->
         <if test="params.keyword != null and params.keyword != ''">
-            AND (
-            c.content LIKE concat('%', #{params.keyword}, '%') OR
-            u.nick_name LIKE concat('%', #{params.keyword}, '%') OR
-            cc.category_name LIKE concat('%', #{params.keyword}, '%')
-            )
+            AND c.content LIKE concat('%', #{params.keyword}, '%')
         </if>
 
         <!-- 按匹配度降序（核心逻辑） -->
         <if test="params.orderBy != null and params.orderBy == 'matchScore'">
             ORDER BY
-            -- 完全匹配分数最高
+            <!-- 完全匹配分数最高 -->
             CASE WHEN c.content = #{params.keyword} THEN 3
-            WHEN c.content LIKE concat(#{params.keyword}, '%') THEN 2  -- 前缀匹配
-            WHEN c.content LIKE concat('%', #{params.keyword}) THEN 1  -- 后缀匹配
+            WHEN c.content LIKE concat(#{params.keyword}, '%') THEN 2  <!-- 前缀匹配 -->
+            WHEN c.content LIKE concat('%', #{params.keyword}) THEN 1  <!-- 后缀匹配 -->
             ELSE 0 END DESC,
-            -- 包含关键词的记录按出现次数排序
+            <!-- 包含关键词的记录按出现次数排序 -->
             LENGTH(c.content) - LENGTH(REPLACE(c.content, #{params.keyword}, '')) DESC,
+            <!-- 最终按时间兜底排序 -->
+            c.create_time DESC
+        </if>
+        
+        <!-- 分页条件 -->
+        <if test="params.pageSize != null and params.pageNum != null">
+            LIMIT #{params.pageSize} OFFSET #{params.pageNum * params.pageSize - params.pageSize}
+        </if>
+    </select>
+
+    <select id="selectSearchContentByKeywords" parameterType="com.oddfar.campus.business.domain.entity.ContentEntity"
+            resultMap="ContentVoResult">
+        <include refid="selectContent"></include>
+        WHERE c.del_flag = '0'
+        <!-- 多关键词匹配条件 -->
+        <if test="keywords != null and keywords.size() > 0">
+            AND (
+            <foreach collection="keywords" item="keyword" separator=" OR ">
+                c.content LIKE concat('%', #{keyword}, '%')
+            </foreach>
+            )
+        </if>
+        <!-- 从contentEntity中获取其他过滤条件 -->
+        <if test="contentEntity != null">
+            <if test="contentEntity.userId != null and contentEntity.userId != ''">
+                AND c.user_id = #{contentEntity.userId}
+            </if>
+            <if test="contentEntity.content != null and contentEntity.content != ''">
+                AND c.content like concat('%', #{contentEntity.content}, '%')
+            </if>
+            <if test="contentEntity.status != null">
+                AND c.status = #{contentEntity.status}
+            </if>
+            <if test="contentEntity.type != null">
+                AND c.type = #{contentEntity.type}
+            </if>
+            <if test="contentEntity.isAnonymous != null">
+                AND c.is_anonymous = #{contentEntity.isAnonymous}
+            </if>
+            <if test="contentEntity.params.beginTime != null and contentEntity.params.beginTime != ''">
+                AND date_format(c.create_time,'%y%m%d') &gt;= date_format(#{contentEntity.params.beginTime},'%y%m%d')
+            </if>
+            <if test="contentEntity.params.endTime != null and contentEntity.params.endTime != ''">
+                AND date_format(c.create_time,'%y%m%d') &lt;= date_format(#{contentEntity.params.endTime},'%y%m%d')
+            </if>
+        </if>
+
+        <!-- 按匹配度降序（核心逻辑） -->
+        <if test="contentEntity != null and contentEntity.params != null and contentEntity.params.orderBy != null and contentEntity.params.orderBy == 'matchScore'">
+            ORDER BY
+            <choose>
+                <!-- 如果只有一个关键词，使用原有排序逻辑 -->
+                <when test="keywords.size() == 1">
+                    -- 完全匹配分数最高
+                    CASE WHEN c.content = #{keywords[0]} THEN 3
+                    WHEN c.content LIKE concat(#{keywords[0]}, '%') THEN 2  <!-- 前缀匹配 -->
+                    WHEN c.content LIKE concat('%', #{keywords[0]}) THEN 1  <!-- 后缀匹配 -->
+                    ELSE 0 END DESC,
+                    -- 包含关键词的记录按出现次数排序
+                    LENGTH(c.content) - LENGTH(REPLACE(c.content, #{keywords[0]}, '')) DESC,
+                </when>
+                <!-- 如果有多个关键词，按匹配关键词数量排序 -->
+                <otherwise>
+                    -- 按匹配关键词数量排序
+                    (
+                    <foreach collection="keywords" item="keyword" separator=" + ">
+                        (CASE WHEN c.content LIKE concat('%', #{keyword}, '%') THEN 1 ELSE 0 END)
+                    </foreach>
+                    ) DESC,
+                </otherwise>
+            </choose>
             -- 最终按时间兜底排序
             c.create_time DESC
         </if>

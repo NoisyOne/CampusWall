@@ -63,4 +63,6 @@ public class CommentEntity extends BaseEntity {
      */
     private String address;
 
+    private Integer delFlag;
+
 }

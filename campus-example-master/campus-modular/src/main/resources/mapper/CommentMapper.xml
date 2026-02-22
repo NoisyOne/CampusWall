@@ -8,8 +8,8 @@
         <id property="commentId" column="comment_id" jdbcType="BIGINT"/>
         <result property="parentId" column="parent_id" jdbcType="BIGINT"/>
         <result property="userId" column="user_id" jdbcType="BIGINT"/>
-        <result property="toUserId" column="user_id" jdbcType="BIGINT"/>
-        <result property="oneLevelId" column="user_id" jdbcType="BIGINT"/>
+        <result property="toUserId" column="to_user_id" jdbcType="BIGINT"/>
+        <result property="oneLevelId" column="one_level_id" jdbcType="BIGINT"/>
         <result property="contentId" column="content_id" jdbcType="BIGINT"/>
         <result property="coContent" column="co_content" jdbcType="VARCHAR"/>
         <result property="delFlag" column="del_flag" jdbcType="BIT"/>
@@ -29,11 +29,11 @@
     <select id="getOneLevel" parameterType="com.oddfar.campus.business.domain.entity.CommentEntity"
             resultType="com.oddfar.campus.business.domain.vo.CommentVo">
         SELECT co.comment_id,co.parent_id,co.user_id,co.to_user_id,co.one_level_id,co.content_id,co.co_content,co.ip,co.address,co.del_flag,co.create_time,
-               (select COUNT(*)  FROM campus_comment WHERE one_level_id = co.comment_id and del_flag = '0') children_count,
+               (select COUNT(*)  FROM campus_comment WHERE one_level_id = co.comment_id and del_flag = 0) children_count,
                u.nick_name as user_nick_name,u.avatar
         FROM campus_comment co
                  LEFT JOIN sys_user u on co.user_id=u.user_id
-        WHERE co.content_id=#{contentId} and co.parent_id=0 and co.del_flag = '0'
+        WHERE co.content_id=#{contentId} and co.parent_id=0 and co.del_flag = 0
         order by co.comment_id DESC
 
     </select>
@@ -51,7 +51,7 @@
             WHERE parent_id IN <foreach item="commentId"  collection="commentIds" open="(" separator="," close=")">
                                     #{commentId}
                                 </foreach>
-                AND user_id=#{userId} AND del_flag = '0'
+                AND user_id=#{userId} AND del_flag = 0
             GROUP BY parent_id)
 
     </select>
@@ -63,7 +63,7 @@
         FROM campus_comment co
                  LEFT JOIN sys_user u on co.user_id=u.user_id
                  LEFT JOIN sys_user uu on co.to_user_id=uu.user_id
-        WHERE co.one_level_id=#{commentId} and co.parent_id!=0 and co.del_flag = '0'
+        WHERE co.one_level_id=#{commentId} and co.parent_id!=0 and co.del_flag = 0
     </select>
     <select id="selectOwnComment" resultType="com.oddfar.campus.business.domain.vo.CommentVo">
         SELECT co.comment_id,co.parent_id,co.user_id,co.to_user_id,co.one_level_id,co.content_id,co.co_content,co.ip,co.address,co.del_flag,co.create_time,
@@ -76,7 +76,7 @@
                  LEFT JOIN sys_user u on co.user_id=u.user_id
                  LEFT JOIN sys_user uu on co.to_user_id=uu.user_id
                  LEFT JOIN campus_content c on co.content_id=c.content_id
-        WHERE  co.del_flag = '0' AND co.user_id=#{userId}
+        WHERE  co.del_flag = 0 AND co.user_id=#{userId}
         order by co.create_time DESC
     </select>
     <select id="selectCommentVo" resultType="com.oddfar.campus.business.domain.vo.CommentVo">
@@ -86,8 +86,20 @@
         FROM campus_comment co
                  LEFT JOIN sys_user u on co.user_id=u.user_id
                  LEFT JOIN sys_user uu on co.to_user_id=uu.user_id
-        WHERE co.comment_id=#{commentId}  and co.del_flag = '0'
+        WHERE co.comment_id=#{commentId}  and co.del_flag = 0
     </select>
+    <select id="getChildCommentsByPage" resultType="com.oddfar.campus.business.domain.vo.CommentVo">
+        SELECT co.comment_id,co.parent_id,co.user_id,co.to_user_id,co.one_level_id,co.content_id,co.co_content,co.ip,co.address,co.del_flag,co.create_time,
+               u.nick_name as user_nick_name,u.avatar,
+               uu.nick_name as to_user_nick_name
+        FROM campus_comment co
+                 LEFT JOIN sys_user u on co.user_id=u.user_id
+                 LEFT JOIN sys_user uu on co.to_user_id=uu.user_id
+        WHERE co.parent_id=#{parentId} and co.del_flag = 0
+        ORDER BY co.comment_id ASC
+        limit #{offset}, #{limit}
+    </select>
+
     <select id="getOneLevelChildList" resultType="com.oddfar.campus.business.domain.vo.CommentVo">
         SELECT co.comment_id,co.parent_id,co.user_id,co.to_user_id,co.one_level_id,co.content_id,co.co_content,co.ip,co.address,co.del_flag,co.create_time,
                u.nick_name as user_nick_name,u.avatar,
@@ -95,7 +107,7 @@
         FROM campus_comment co
                  LEFT JOIN sys_user u on co.user_id=u.user_id
                  LEFT JOIN sys_user uu on co.to_user_id=uu.user_id
-        WHERE co.one_level_id=#{oneLevelId} and co.comment_id > #{commentId} and co.parent_id!=0 and co.del_flag = '0'
+        WHERE co.one_level_id=#{oneLevelId} and co.comment_id > #{commentId} and co.parent_id!=0 and co.del_flag = 0
         limit 5
     </select>
     <!--<select id="countChildrenByOneLevelId" resultType="java.lang.Integer">
@@ -105,6 +117,55 @@
           AND parent_id != 0
       AND del_flag = '0'
     </select>-->
+    <!-- 逻辑删除评论自身 -->
+    <update id="updateDelFlagById">
+        UPDATE campus_comment
+        SET del_flag = 1,
+            update_time = NOW()
+        WHERE comment_id = #{commentId}
+          AND del_flag = 0
+    </update>
 
+    <!-- 级联更新根评论的所有子评论（通过one_level_id） -->
+    <update id="updateDelFlagByOneLevelId">
+        UPDATE campus_comment
+        SET del_flag = 1,
+            update_time = NOW()
+        WHERE one_level_id = #{oneLevelId}
+          AND del_flag = 0
+    </update>
+
+    <!-- 查询指定父评论的直接子评论ID（用于递归处理） -->
+    <select id="selectChildCommentIds" resultType="java.lang.Long">
+        SELECT comment_id
+        FROM campus_comment
+        WHERE parent_id = #{parentId}
+          AND del_flag = 0
+    </select>
+
+    <!-- 批量更新子评论的删除状态（用于非根评论的级联处理） -->
+    <update id="batchUpdateDelFlag">
+        UPDATE campus_comment
+        SET del_flag = 1,
+        update_time = NOW()
+        WHERE comment_id IN
+        <foreach collection="commentIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND del_flag = 0
+    </update>
+
+    <!-- 查询评论详情（用于判断是否为根评论） -->
+    <select id="selectById" resultType="com.oddfar.campus.business.domain.entity.CommentEntity">
+        SELECT comment_id,
+               parent_id,
+               one_level_id,
+               content_id,
+               user_id,
+               co_content,
+               del_flag
+        FROM campus_comment
+        WHERE comment_id = #{commentId}
+    </select>
 
 </mapper>

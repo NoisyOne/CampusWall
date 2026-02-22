@@ -55,11 +55,15 @@ public interface ContentMapper extends BaseMapperX<ContentEntity> {
     List<ContentVo> selectSearchContent(ContentEntity contentEntity);
 
     /**
+     * 按多个关键词搜索内容
+     * @param contentEntity 搜索条件
+     * @param keywords 关键词列表
+     * @return 内容列表
+     */
+    List<ContentVo> selectSearchContentByKeywords(@Param("keywords") List<String> keywords,@Param("contentEntity") ContentEntity contentEntity);
+
+    /**
      * 按用户搜索内容
      */
     List<ContentVo> selectSearchContentByUser(ContentEntity contentEntity);
 }
-
-
-
-
